@@ -1,0 +1,8 @@
+#!/bin/sh
+# build the checker: extraction, then the driver (after ../build)
+set -e
+cd "$(dirname "$0")"
+rocq c -R ../theories LeTaureau Extract.v >/dev/null 2>build.log || { cat build.log; exit 1; }
+rm -f Extract.vo* Extract.glob .Extract.aux build.log
+ocamlfind ocamlopt -package yojson,unix -linkpkg model.mli model.ml drive.ml -o drive
+rm -f model.cm* model.o drive.cm* drive.o

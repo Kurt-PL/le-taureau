@@ -1,0 +1,12 @@
+*.vo
+*.vok
+*.vos
+*.glob
+.*.aux
+.lia.cache
+Makefile.rocq
+Makefile.rocq.conf
+.Makefile.rocq.d
+checker/drive
+checker/model.ml
+checker/model.mli

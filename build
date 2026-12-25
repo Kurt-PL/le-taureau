@@ -1,0 +1,6 @@
+#!/bin/sh
+# compile theories/; JOBS processes (default 3)
+set -e
+cd "$(dirname "$0")"
+rocq makefile -f _CoqProject -o Makefile.rocq >/dev/null 2>&1
+make -f Makefile.rocq -j"${JOBS:-3}"

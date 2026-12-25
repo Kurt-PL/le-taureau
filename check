@@ -1,0 +1,47 @@
+#!/bin/sh
+# ./check [assumptions|rocqchk|checker]; without an argument, all three.  Run ./build first.
+set -e
+cd "$(dirname "$0")"
+
+assumptions() {
+    out=$(rocq c -R theories LeTaureau checks/Assumptions.v 2>/dev/null)
+    rm -f checks/Assumptions.vo* checks/Assumptions.glob checks/.Assumptions.aux
+    closed=$(printf '%s\n' "$out" | grep -c '^Closed under the global context')
+    axioms=$(printf '%s\n' "$out" | grep -c '^Axioms:' || true)
+    test "$closed" = 72 && test "$axioms" = 0
+    if grep -nwE 'Axiom|Parameter|Admitted|admit' theories/*.v; then exit 1; fi
+    echo "assumptions: ok"
+}
+
+chk() {
+    mods=""
+    for f in theories/*.v; do mods="$mods LeTaureau.$(basename "$f" .v)"; done
+    rocqchk -silent -o -R theories LeTaureau $mods
+    echo "rocqchk: ok"
+}
+
+checker() {
+    checker/build
+    tmp=$(mktemp)
+    for f in hand storeback; do
+        checker/drive --limit 60 "checker/tests/$f.jsonl" > "$tmp"
+        cmp "$tmp" "checker/tests/$f.expected"
+    done
+    checker/drive --limit 60 checker/tests/text.jsonl > "$tmp" 2> "$tmp.err"
+    cmp "$tmp" checker/tests/text.expected
+    checker/drive --wide --limit 60 checker/tests/text.jsonl > "$tmp" 2> "$tmp.err"
+    cmp "$tmp" checker/tests/text-wide.expected
+    checker/drive --il --limit 60 checker/tests/il.jsonl > "$tmp" 2> "$tmp.err"
+    cmp "$tmp" checker/tests/il.expected
+    if grep FAIL "$tmp.err"; then exit 1; fi
+    rm -f "$tmp" "$tmp.err"
+    echo "checker: ok"
+}
+
+case "${1:-all}" in
+    assumptions) assumptions ;;
+    rocqchk) chk ;;
+    checker) checker ;;
+    all) assumptions; chk; checker ;;
+    *) echo "usage: ./check [assumptions|rocqchk|checker]" >&2; exit 2 ;;
+esac
